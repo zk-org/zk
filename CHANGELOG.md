@@ -20,6 +20,8 @@ Format: `<description> (by @<contributor>, #<pr number>)`
   #789)
 - `zk list Dir/` lists the folder when a note named `Dir.md` sits next to it (by
   @jayhemnani9910, #799)
+- Existing non-note files are no longer reported as non-existing notes (by
+  @nikolas-sapa, #800)
 - A heading ending with a wikilink, such as `# [[ffmpeg]]`, no longer gets a
   trailing `]` in the note title (by @sagarrsharmaa, #811)
 
