@@ -277,18 +277,21 @@ func (d *NoteDAO) FindIdsByHref(href string, allowPartialHref bool) ([]core.Note
 	// matching a sub-section in the note.
 	href = strings.SplitN(href, "#", 2)[0]
 
+	// Prioritise an exact match, with or without the extension.
+	for _, path := range []string{href, href + "." + d.extension} {
+		id, err := d.FindIDByPath(path)
+		if err != nil {
+			return nil, err
+		}
+		if id.IsValid() {
+			return []core.NoteID{id}, nil
+		}
+	}
+
 	href = strings.NewReplacer("%", "\\%", "_", "\\_").Replace(href)
 
-	// Prioritise exact match with extension.
-	id, err := d.FindIDByPath(href + "." + d.extension)
-	if err != nil {
-		return nil, err
-	}
-	if id.IsValid() {
-		return []core.NoteID{id}, nil
-	}
-
 	var ids []core.NoteID
+	var err error
 	if allowPartialHref {
 		// Filename (not path) contains 'href' anywhere.
 		ids, err = d.findIDsWithStmt(d.findIDsByFilenameLikeStmt, "%"+href+"%")
