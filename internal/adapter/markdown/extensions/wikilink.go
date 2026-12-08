@@ -70,8 +70,6 @@ func (p *wlParser) Parse(parent ast.Node, block text.Reader, pc parser.Context) 
 	}
 
 	for i, char := range string(line) {
-		endPos = i
-
 		if closed {
 			// Supports trailing hash syntax for Neuron's Folgezettel, e.g. [[id]]#
 			if char == '#' {
@@ -112,6 +110,7 @@ func (p *wlParser) Parse(parent ast.Node, block text.Reader, pc parser.Context) 
 				closerCharCount += 1
 				if closerCharCount == openerCharCount {
 					closed = true
+					endPos = i + 1
 					// Neuron's legacy [[[Folgezettel]]].
 					if closerCharCount == 3 {
 						rel = core.LinkRelationDown
