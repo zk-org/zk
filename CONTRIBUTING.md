@@ -24,19 +24,6 @@ A quick tour of where things live. `zk` follows a ports and adapters layout.
   `internal/util` (23), `util/ptr` (15), and `util/paths` and `util/strings` (14
   each), so changes there reach the furthest.
 
-#### Adding a command
-
-1. Add a struct with a `Run(container *cli.Container) error` method in
-   `internal/cli/cmd/`.
-2. Add it to the `root` struct in `main.go`.
-3. Cover it with a `tests/cmd-<name>.tesh` file (see
-   [End-to-end tests](#end-to-end-tests)).
-
-Template helpers live in `internal/adapter/handlebars/helpers/`. Stateless ones
-are registered in `handlebars.Init`. The ones that need configuration or other
-state (`style`, `slug`, `sh` and `format-link`) are registered in
-`internal/cli/container.go`.
-
 #### Language server
 
 `internal/adapter/lsp` is started from `internal/cli/cmd/lsp.go`. It reuses the
