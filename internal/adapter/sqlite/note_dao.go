@@ -290,6 +290,10 @@ func (d *NoteDAO) FindIdsByHref(href string, allowPartialHref bool) ([]core.Note
 
 	href = strings.NewReplacer("%", "\\%", "_", "\\_").Replace(href)
 
+	if strings.HasSuffix(href, "/") {
+		return d.findIDsWithStmt(d.findIDsByPathPrefixStmt, href+"%", href+"%/%", href+"%")
+	}
+
 	var ids []core.NoteID
 	var err error
 	if allowPartialHref {
