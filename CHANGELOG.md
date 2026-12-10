@@ -24,6 +24,8 @@ Format: `<description> (by @<contributor>, #<pr number>)`
   @nikolas-sapa, #800)
 - A heading ending with a wikilink, such as `# [[ffmpeg]]`, no longer gets a
   trailing `]` in the note title (by @sagarrsharmaa, #811)
+- `--match-strategy` set in a named filter is no longer replaced by the default
+  `fts` (by @Branson404, #814)
 
 ## 0.15.7
 
