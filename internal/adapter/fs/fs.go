@@ -59,12 +59,20 @@ func (fs *FileStorage) Canonical(path string) string {
 	path = filepath.Clean(path)
 
 	resolvedPath, err := filepath.EvalSymlinks(path)
-	if err != nil {
-		fs.logger.Err(err)
-	} else {
-		path = resolvedPath
+	if err == nil {
+		return resolvedPath
 	}
 
+	// A file that doesn't exist yet, such as a new note opened in an editor,
+	// is resolved from its parent directory, so that its path doesn't change
+	// once it is created.
+	if os.IsNotExist(err) {
+		if dir := filepath.Dir(path); dir != path {
+			return filepath.Join(fs.Canonical(dir), filepath.Base(path))
+		}
+	}
+
+	fs.logger.Err(err)
 	return path
 }
 
