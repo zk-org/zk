@@ -1,11 +1,15 @@
 package lsp
 
 import (
+	"os"
+	"path/filepath"
 	"regexp"
 	"testing"
 
 	protocol "github.com/tliron/glsp/protocol_3_16"
+	"github.com/zk-org/zk/internal/adapter/fs"
 	"github.com/zk-org/zk/internal/core"
+	"github.com/zk-org/zk/internal/util"
 	"github.com/zk-org/zk/internal/util/test/assert"
 )
 
@@ -573,4 +577,40 @@ func TestDocument_WordAt(t *testing.T) {
 			assert.Equal(t, actual, tt.expected)
 		})
 	}
+}
+
+func TestDocumentStore_NewFileInSymlinkedNotebook(t *testing.T) {
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	assert.Nil(t, err)
+	notebook := filepath.Join(dir, "notebook")
+	assert.Nil(t, os.Mkdir(notebook, 0o755))
+	link := filepath.Join(dir, "link")
+	if err := os.Symlink(notebook, link); err != nil {
+		t.Skipf("cannot create a symlink: %v", err)
+	}
+
+	f, err := fs.NewFileStorage(dir, &util.NullLogger)
+	assert.Nil(t, err)
+	store := newDocumentStore(f, &util.NullLogger)
+
+	// A new note is opened through the symlink before it exists on disk.
+	path := filepath.Join(link, "new.md")
+	uri := pathToURI(path)
+	_, err = store.DidOpen(protocol.DidOpenTextDocumentParams{
+		TextDocument: protocol.TextDocumentItem{
+			URI:        uri,
+			LanguageID: "markdown",
+			Version:    1,
+			Text:       "# New",
+		},
+	}, nil)
+	assert.Nil(t, err)
+
+	// The document is still found once the editor saves it.
+	assert.Nil(t, os.WriteFile(path, []byte("# New"), 0o644))
+	doc, ok := store.Get(uri)
+	if !ok {
+		t.Fatal("document not found after it was saved")
+	}
+	assert.Equal(t, doc.Path, filepath.Join(notebook, "new.md"))
 }

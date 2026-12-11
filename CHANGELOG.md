@@ -24,6 +24,8 @@ Format: `<description> (by @<contributor>, #<pr number>)`
   @nikolas-sapa, #800)
 - A heading ending with a wikilink, such as `# [[ffmpeg]]`, no longer gets a
   trailing `]` in the note title (by @sagarrsharmaa, #811)
+- LSP features keep working on a new note after its first save when the notebook
+  is reached through a symlink (by @sagarrsharmaa, #815)
 
 ## 0.15.7
 
