@@ -15,6 +15,13 @@ func True(t *testing.T, value bool) {
 	}
 }
 
+func False(t *testing.T, value bool) {
+	t.Helper()
+	if value {
+		t.Errorf("Expected to be false")
+	}
+}
+
 func Nil(t *testing.T, value any) {
 	t.Helper()
 	if !isNil(value) {
