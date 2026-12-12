@@ -3,6 +3,7 @@ package cli
 import (
 	"testing"
 
+	"github.com/zk-org/zk/internal/core"
 	"github.com/zk-org/zk/internal/util/test/assert"
 )
 
@@ -169,6 +170,37 @@ func TestExpandNamedFiltersJoinMatch(t *testing.T) {
 
 	assert.Nil(t, err)
 	assert.Equal(t, res.Match, []string{"(chocolate OR caramel)", "banana", "apple"})
+}
+
+func TestNamedFilterMatchStrategy(t *testing.T) {
+	notebook := &core.Notebook{Config: core.Config{Filters: map[string]string{
+		"literal": "--match banana --match-strategy exact",
+		"nested":  "literal",
+	}}}
+	tests := []struct {
+		query string
+		want  core.MatchStrategy
+	}{
+		{"literal", core.MatchStrategyExact},
+		{"nested", core.MatchStrategyExact},
+		{"literal --match-strategy fts", core.MatchStrategyFts},
+		{"--match banana", core.MatchStrategyFts},
+	}
+	for _, tt := range tests {
+		t.Run(tt.query, func(t *testing.T) {
+			filter, err := ParseFilter(tt.query)
+			if err != nil {
+				t.Fatal(err)
+			}
+			opts, err := filter.NewNoteFindOpts(notebook)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if opts.MatchStrategy != tt.want {
+				t.Errorf("match strategy = %v, want %v", opts.MatchStrategy, tt.want)
+			}
+		})
+	}
 }
 
 func TestExpandNamedFiltersExpandsRecursively(t *testing.T) {
