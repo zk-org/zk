@@ -294,6 +294,33 @@ func TestNoteDAOFindIdsByHrefPrefixBug(t *testing.T) {
 	})
 }
 
+// A full note path, or a name with an underscore, matches that note only, not
+// another note whose filename contains it.
+func TestNoteDAOFindIdsByHrefExactPath(t *testing.T) {
+	testNoteDAOWithFixtures(t, "", func(tx Transaction, dao *NoteDAO) {
+		add := func(path string) core.NoteID {
+			id, err := dao.Add(core.Note{Path: path, Title: path, Modified: time.Date(2024, 8, 27, 10, 0, 0, 0, time.UTC)})
+			assert.Nil(t, err)
+			return id
+		}
+		rust := add("rust.md")
+		add("trust.md")
+		meeting := add("meeting_notes.md")
+		add("old_meeting_notes.md")
+
+		for href, expected := range map[string]core.NoteID{
+			"rust.md":          rust,
+			"rust":             rust,
+			"meeting_notes.md": meeting,
+			"meeting_notes":    meeting,
+		} {
+			ids, err := dao.FindIdsByHref(href, true)
+			assert.Nil(t, err)
+			assert.Equal(t, ids, []core.NoteID{expected})
+		}
+	})
+}
+
 func TestNoteDAOFindIncludingHrefs(t *testing.T) {
 	test := func(href string, allowPartialHref bool, expected []string) {
 		testNoteDAOFindPaths(t,
