@@ -509,12 +509,15 @@ func (m *noteIndexAddMock) FindLinksTouchingNotes(ids []NoteID) ([]ResolvedLink,
 func (m *noteIndexAddMock) FindCollections(kind CollectionKind, sorters []CollectionSorter) ([]Collection, error) {
 	return nil, nil
 }
-func (m *noteIndexAddMock) IndexedPaths() (<-chan paths.Metadata, error)        { return nil, nil }
+func (m *noteIndexAddMock) IndexedPaths() (<-chan paths.Metadata, error) { return nil, nil }
+func (m *noteIndexAddMock) ResolveLink(href string, linkType LinkType) (note NoteID, err error) {
+	return 0, nil
+}
 func (m *noteIndexAddMock) Add(note Note, fixLinks bool) (NoteID, error)        { return m.ReturnedID, nil }
 func (m *noteIndexAddMock) Update(note Note) error                              { return nil }
 func (m *noteIndexAddMock) Remove(path string) error                            { return nil }
 func (m *noteIndexAddMock) BatchUpdateLinks(ids []NoteID, paths []string) error { return nil }
-func (m *noteIndexAddMock) UpdateLinkTargets(from, to NoteID) error { return nil }
+func (m *noteIndexAddMock) UpdateLinkTargets(from, to NoteID) error             { return nil }
 func (m *noteIndexAddMock) UpdatePath(id NoteID, newPath string) error          { return nil }
 func (m *noteIndexAddMock) Commit(transaction func(idx NoteIndex) error) error  { return nil }
 func (m *noteIndexAddMock) NeedsReindexing() (bool, error)                      { return false, nil }

@@ -57,6 +57,15 @@ func (ni *NoteIndex) FindMinimal(opts core.NoteFindOpts) (notes []core.MinimalNo
 	return
 }
 
+// ResolveLink resolves an href into a NoteID
+func (ni *NoteIndex) ResolveLink(href string, linkType core.LinkType) (note core.NoteID, err error) {
+	err = ni.commit(func(dao *dao) error {
+		note, err = ni.findLinkMatch(dao, "", href, linkType)
+		return err
+	})
+	return
+}
+
 func (ni *NoteIndex) findLinkMatch(dao *dao, baseDir string, href string, linkType core.LinkType) (core.NoteID, error) {
 	if strutil.IsURL(href) {
 		return 0, nil
@@ -368,11 +377,10 @@ func (ni *NoteIndex) Remove(path string) error {
 // Commit implements core.NoteIndex.
 func (ni *NoteIndex) Commit(transaction func(idx core.NoteIndex) error) error {
 	return ni.commit(func(dao *dao) error {
-		return transaction(&NoteIndex{
-			db:     ni.db,
-			dao:    dao,
-			logger: ni.logger,
-		})
+		// copy the whole ni object, replacing the DAO.
+		txIndex := *ni
+		txIndex.dao = dao
+		return transaction(&txIndex)
 	})
 }
 

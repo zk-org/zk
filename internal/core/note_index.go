@@ -19,6 +19,9 @@ type NoteIndex interface {
 	// given filtering and sorting criteria.
 	FindMinimal(opts NoteFindOpts) ([]MinimalNote, error)
 
+	// ResolveLink resolves an href into a NoteID
+	ResolveLink(href string, linkType LinkType) (note NoteID, err error)
+
 	// FindLinksBetweenNotes retrieves the links between the given notes.
 	FindLinksBetweenNotes(ids []NoteID) ([]ResolvedLink, error)
 

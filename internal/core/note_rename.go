@@ -1,8 +1,10 @@
 package core
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
+	"sort"
 	"strings"
 )
 
@@ -45,6 +47,8 @@ type Edit struct {
 	// (inclusive-exclusive range)
 	EditEnd int
 }
+
+var errRenameDryRun = errors.New("Rename Dry Run")
 
 // Rename renames a note or directory of notes, keeping note links intact.
 // TODO: Currently does not work with non-note links, such as image links.
@@ -110,6 +114,24 @@ func (n *Notebook) Rename(opts RenameOpts) (RenamePlan, error) {
 			return err
 		}
 
+		if opts.Force && newPathIsFile {
+			overwrittenNote, err := findIndexedNoteByPath(idx, renamePlan.NewPath)
+			if err != nil {
+				return err
+			}
+			if overwrittenNote != nil {
+				err = idx.UpdateLinkTargets(overwrittenNote.ID, toMove[0].ID)
+				if err != nil {
+					return err
+				}
+				err = idx.Remove(overwrittenNote.Path)
+				if err != nil {
+					return err
+				}
+			}
+
+		}
+
 		affectedLinks, err := findAffected(idx, toMove)
 		if err != nil {
 			return err
@@ -120,15 +142,122 @@ func (n *Notebook) Rename(opts RenameOpts) (RenamePlan, error) {
 			return err
 		}
 
-		_ = affectedLinks
+		renamePlan.Edits, err = n.buildEdits(idx, affectedLinks)
+		if err != nil {
+			return err
+		}
 
-		return nil
+		if opts.DryRun {
+			return errRenameDryRun
+		}
+
+		return errors.New("TODO: actually move and edit the files.")
 	})
 	if err != nil {
+		if errors.Is(err, errRenameDryRun) {
+			return renamePlan, nil
+		}
 		return RenamePlan{}, fmt.Errorf("rename: %w", err)
 	}
+
 	return renamePlan, nil
 
+}
+
+func (n *Notebook) buildEdits(idx NoteIndex, affected map[string][]ResolvedLink) ([]FileEdit, error) {
+	ret := make([]FileEdit, 0, len(affected))
+	formatter, err := n.NewLinkFormatter()
+	if err != nil {
+		return nil, err
+	}
+	for path, links := range affected {
+		edits := make([]Edit, 0, len(links))
+		notes, err := idx.Find(NoteFindOpts{IncludeIDs: []NoteID{links[0].SourceID}})
+		if err != nil {
+			return nil, err
+		}
+		// Absent an error, links[0].SourceID will always give a search return of *exactly* one note.
+		note := notes[0]
+		for _, link := range links {
+			start, end := link.LinkStart, link.LinkEnd
+			if !(0 <= start && start < end && end <= len(note.RawContent)) {
+				return nil, fmt.Errorf("buildEdits: miscalculation when building edits for %s -> %s", link.SourcePath, link.TargetPath)
+			}
+			oldContent := string(note.RawContent[start:end])
+			targets, err := idx.FindMinimal(NoteFindOpts{IncludeIDs: []NoteID{link.TargetID}})
+			if err != nil {
+				return nil, err
+			}
+			// same here, ID lookup from an ID we *know* exists.
+			target := targets[0]
+			ctx, err := NewLinkFormatterContext(
+				NotebookPath{
+					Path:       target.Path,
+					BasePath:   n.Path,
+					WorkingDir: filepath.Dir(filepath.Join(n.Path, note.Path)),
+				},
+				link.Title, target.Metadata)
+			if err != nil {
+				return nil, err
+			}
+
+			newContent, err := formatter(ctx)
+			if err != nil {
+				return nil, err
+			}
+
+			edit := Edit{
+				OldContent: oldContent,
+				NewContent: newContent,
+				EditStart:  start,
+				EditEnd:    end,
+			}
+
+			// parse the generated link.
+			err = n.CheckLink(idx, edit.NewContent, note.Path, link.TargetID)
+			if err != nil {
+				return nil, fmt.Errorf("%s:%d: %w", path, start, err)
+			}
+			if oldContent != newContent {
+				edits = append(edits, edit)
+			}
+		}
+		sort.Slice(edits, func(i, j int) bool {
+			return edits[i].EditStart < edits[j].EditStart
+		})
+		ret = append(ret, FileEdit{
+			Path:  path,
+			Edits: edits,
+		})
+	}
+	return ret, nil
+}
+
+func (n *Notebook) CheckLink(idx NoteIndex, newLink string, sourcePath string, target NoteID) error {
+	parsed, err := n.ParseNoteWithContent(
+		filepath.Join(n.Path, sourcePath),
+		[]byte(newLink),
+	)
+	if err != nil {
+		return fmt.Errorf("parse generated link: %w", err)
+	}
+	if len(parsed.Links) != 1 {
+		return fmt.Errorf("expected one link in generated text %q", newLink)
+	}
+	generated := parsed.Links[0]
+
+	// check that our new href resolves to the correct note.
+	resolvedID, err := idx.ResolveLink(generated.Href, generated.Type)
+	if err != nil {
+		return err
+	}
+	if !resolvedID.IsValid() {
+		return fmt.Errorf("generated href %s does not resolve", newLink)
+	}
+	if resolvedID != target {
+		return fmt.Errorf("generated href %s resolves to the wrong note", newLink)
+	}
+	return nil
 }
 
 // repoint repoints the notes path columns in the index to the new path.
@@ -181,36 +310,56 @@ func findAffected(idx NoteIndex, movedNotes []MinimalNote) (map[string][]Resolve
 	return affected, nil
 }
 
-// findMoveSet finds all notes that will be moved.
-// In the trivial case of moving a note, will just return that note.
-// In the case of moving a directory, will return all notes in that dir and subdirectories.
-func findMoveSet(idx NoteIndex, oldPath string, oldPathIsFile bool) ([]MinimalNote, error) {
-	// even with AllowPartialHrefs false, prefixes match.
+func findIndexedNoteByPath(idx NoteIndex, path string) (*MinimalNote, error) {
 	candidates, err := idx.FindMinimal(NoteFindOpts{
-		IncludeHrefs:      []string{oldPath},
+		IncludeHrefs:      []string{path},
 		AllowPartialHrefs: false,
 	})
 	if err != nil {
 		return nil, err
 	}
-	prefix := oldPath + string(filepath.Separator)
-	toMove := []MinimalNote{}
 	for _, candidate := range candidates {
-		if oldPathIsFile {
-			if candidate.Path == oldPath {
-				toMove = append(toMove, candidate)
-				break
-			}
-		} else {
+		if candidate.Path == path {
+			return &candidate, nil
+		}
+	}
+	return nil, nil
+}
+
+// findMoveSet finds all notes that will be moved.
+// In the trivial case of moving a note, will just return that note.
+// In the case of moving a directory, will return all notes in that dir and subdirectories.
+func findMoveSet(idx NoteIndex, oldPath string, oldPathIsFile bool) ([]MinimalNote, error) {
+	if oldPathIsFile {
+		note, err := findIndexedNoteByPath(idx, oldPath)
+		if err != nil {
+			return nil, err
+		}
+		if note == nil {
+			return nil, fmt.Errorf("%s: no indexed notes to move", oldPath)
+		}
+		return []MinimalNote{*note}, nil
+	} else {
+		// even with AllowPartialHrefs false, prefixes match.
+		candidates, err := idx.FindMinimal(NoteFindOpts{
+			IncludeHrefs:      []string{oldPath},
+			AllowPartialHrefs: false,
+		})
+		if err != nil {
+			return nil, err
+		}
+		prefix := oldPath + string(filepath.Separator)
+		toMove := []MinimalNote{}
+		for _, candidate := range candidates {
 			// We use HasPrefix here because FileStorage.IsDescendantOf canonicalizes first,
 			// so things get weird with symlinks in a way that can break moving in a notebook with them.
 			if strings.HasPrefix(candidate.Path, prefix) {
 				toMove = append(toMove, candidate)
 			}
 		}
+		if len(toMove) == 0 {
+			return nil, fmt.Errorf("%s: no indexed notes to move", oldPath)
+		}
+		return toMove, nil
 	}
-	if len(toMove) == 0 {
-		return nil, fmt.Errorf("%s: no indexed notes to move", oldPath)
-	}
-	return toMove, nil
 }
