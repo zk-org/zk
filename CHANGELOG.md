@@ -24,6 +24,8 @@ Format: `<description> (by @<contributor>, #<pr number>)`
   @nikolas-sapa, #800)
 - A heading ending with a wikilink, such as `# [[ffmpeg]]`, no longer gets a
   trailing `]` in the note title (by @sagarrsharmaa, #811)
+- The `{{substring}}` template helper no longer panics on out-of-range indexes
+  and counts characters instead of bytes (by @aliassar, #806)
 
 ## 0.15.7
 
