@@ -157,7 +157,7 @@ The latest state of main can be considered the stable _pre-release_ state. To
 use the absolute latest state (bugs to be expected) and to contribute:
 
 ```
-git checkout dev
+git checkout main
 make build
 ```
 
@@ -173,7 +173,7 @@ $ ./zk -h
 We warmly welcome issues, PRs and
 [discussions](https://github.com/zk-org/zk/discussions).
 
-_Be sure when contributing to branch from dev, not main._
+_Be sure when contributing to branch from main._
 
 Here you can read
 [some useful info for contributing to `zk`](./CONTRIBUTING.md).

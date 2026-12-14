@@ -26,6 +26,14 @@ func TestParseTitle(t *testing.T) {
 	test("# Heading 1\n## Heading 1.a\n# Heading 2", "Heading 1")
 	test("## Small Heading\n# Bigger Heading", "Bigger Heading")
 	test("# A **title** with [formatting](http://stripped)", "A title with formatting")
+	test("# [[ffmpeg]]", "ffmpeg")
+	test("# Serializable [[Exceptions]]", "Serializable Exceptions")
+	test("# [[href|label]]", "label")
+	test("# [[Exceptions]] are serializable", "Exceptions are serializable")
+	test("# [[a]] and [[b]]", "a and b")
+	test("# [[[folgezettel]]]", "folgezettel")
+	test("# [[a]]]", "a]")
+	test("# A title]", "A title]")
 
 	// From a YAML frontmatter
 	test(`---

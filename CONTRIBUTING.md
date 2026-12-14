@@ -2,8 +2,33 @@
 
 ## Understanding the codebase
 
-We have a `dev` and `main` branch. If you are contributing, then branch from
-`dev`.
+The default branch is `main`. If you are contributing, then branch from `main`
+and open your pull request against it.
+
+### Code map
+
+A quick tour of where things live. `zk` follows a ports and adapters layout.
+
+- `internal/core` is the domain. It defines the ports (interfaces such as
+  `NoteIndex`, `NoteContentParser`, `FileStorage` and `TemplateLoader`) and only
+  imports `internal/util/...`, never an adapter.
+- `internal/adapter/*` implements those ports: `sqlite` (the index), `markdown`
+  (the parser), `handlebars` (templates) and `fs` (file storage). It also holds
+  `fzf`, `editor`, `term` and the `lsp` server.
+- `internal/cli/container.go` does the wiring. `cli.NewContainer` builds the
+  adapters and hands them to `core.NewNotebookStore` and `core.NewNotebook`
+  through `core.NotebookStorePorts` and `core.NotebookPorts`.
+- `internal/cli/cmd` has the commands, and `main.go` registers them.
+- `internal/util` holds small shared helpers. At the time of writing,
+  `internal/core` is the most imported package (32 non-test files), followed by
+  `internal/util` (23), `util/ptr` (15), and `util/paths` and `util/strings` (14
+  each), so changes there reach the furthest.
+
+#### Language server
+
+`internal/adapter/lsp` is started from `internal/cli/cmd/lsp.go`. It reuses the
+CLI's filtering (`cli.ParseFilter` and `cli.Filtering`), so a change to filters
+affects both the CLI and editors.
 
 ### Building the project
 
