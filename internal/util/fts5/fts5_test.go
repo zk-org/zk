@@ -37,6 +37,8 @@ func TestConvertQuery(t *testing.T) {
 	test(`foo NOT bar`, `"foo" NOT "bar"`)
 	test(`foo -bar`, `"foo"  NOT "bar"`)
 	test(`"foo -bar"`, `"foo -bar"`)
+	test(`"-foo"`, `"-foo"`)
+	test(`bar "--foo"`, `"bar" "--foo"`)
 	test(`foo-bar`, `"foo-bar"`)
 
 	// Grouping
@@ -54,6 +56,7 @@ func TestConvertQuery(t *testing.T) {
 	test(`foo ba* qux`, `"foo" "ba"* "qux"`)
 	test(`"foo ba"*`, `"foo ba"*`)
 	test(`"foo ba*"`, `"foo ba*"`)
+	test(`"*foo"`, `"*foo"`)
 	test(`(foo ba*)`, `("foo" "ba"*)`)
 	test(`foo*bar`, `"foo*bar"`)
 	test(`"foo*bar"`, `"foo*bar"`)
@@ -72,6 +75,7 @@ func TestConvertQuery(t *testing.T) {
 	test(`foo ^bar`, `"foo" ^"bar"`)
 	test(`^"foo bar"`, `^"foo bar"`)
 	test(`"foo ^bar"`, `"foo ^bar"`)
+	test(`"^foo"`, `"^foo"`)
 	test(`col:^foo`, `col:^"foo"`)
 
 	// FTS5's + is ignored
