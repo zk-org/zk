@@ -24,6 +24,8 @@ Format: `<description> (by @<contributor>, #<pr number>)`
   @nikolas-sapa, #800)
 - A heading ending with a wikilink, such as `# [[ffmpeg]]`, no longer gets a
   trailing `]` in the note title (by @sagarrsharmaa, #811)
+- A leading `-`, `^` or `*` inside a quoted `--match` phrase is no longer
+  treated as an operator (by @tonycoder-hub, #819)
 
 ## 0.15.7
 
