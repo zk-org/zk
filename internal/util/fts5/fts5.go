@@ -64,7 +64,7 @@ func ConvertQuery(query string) string {
 		// Passthrough for ^ and * when they are at the start of a term, to allow:
 		//   ^foo -> ^"foo"
 		//   "foo"* -> "foo"*
-		case term == "" && (c == '^' || c == '*'):
+		case !inQuote && term == "" && (c == '^' || c == '*'):
 			out.WriteString(string(c))
 
 		// Passthrough for FTS5's column filters, e.g.
@@ -75,7 +75,7 @@ func ConvertQuery(query string) string {
 
 		// - is an alias to NOT, but only at the start of a term, to allow
 		// compound words such as "well-known"
-		case c == '-' && term == "":
+		case !inQuote && c == '-' && term == "":
 			out.WriteString(" NOT ")
 
 		// | is an alias to OR.
