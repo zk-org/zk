@@ -66,3 +66,23 @@ func TestRelPathResolvesInsideNotebookSubdir(t *testing.T) {
 	assert.Nil(t, err)
 	assert.Equal(t, relPath, "subdir/note.md")
 }
+
+// TestRelPathPrefersWorkingDirOutsideNotebook tests that a path which points
+// inside the notebook when resolved from the working directory is not
+// re-resolved relative to the notebook root.
+func TestRelPathPrefersWorkingDirOutsideNotebook(t *testing.T) {
+	notebookPath := "/home/notebook"
+	workingDir := "/home"
+
+	fs := newFileStorageMock(workingDir, []string{notebookPath})
+
+	notebook := NewNotebook(notebookPath, NewDefaultConfig(), NotebookPorts{
+		FS:     fs,
+		Logger: &util.NullLogger,
+	})
+
+	relPath, err := notebook.RelPath("notebook/inbox/note.md")
+
+	assert.Nil(t, err)
+	assert.Equal(t, relPath, "inbox/note.md")
+}
