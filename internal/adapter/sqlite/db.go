@@ -19,7 +19,8 @@ func init() {
 			if err := conn.RegisterFunc("regexp", regexp.MatchString, true); err != nil {
 				return err
 			}
-			return nil
+			_, err := conn.Exec("PRAGMA foreign_keys = ON", nil)
+			return err
 		},
 	})
 }
@@ -43,13 +44,6 @@ func open(uri string) (*DB, error) {
 	nativeDB, err := sql.Open("sqlite3_custom", uri)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open the database: %w", err)
-	}
-
-	// Make sure that CASCADE statements are properly applied by enabling
-	// foreign keys.
-	_, err = nativeDB.Exec("PRAGMA foreign_keys = ON")
-	if err != nil {
-		return nil, fmt.Errorf("failed to enable foreign keys: %w", err)
 	}
 
 	db := &DB{nativeDB}
