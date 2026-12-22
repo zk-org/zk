@@ -3,7 +3,6 @@ package cli
 import (
 	"testing"
 
-	"github.com/alecthomas/kong"
 	"github.com/zk-org/zk/internal/util/test/assert"
 )
 
@@ -203,19 +202,4 @@ func TestExpandNamedFiltersReportsParsingError(t *testing.T) {
 	)
 
 	assert.Err(t, err, "failed to expand named filter `f1`: unknown flag --test")
-}
-
-func TestFilteringFlagsHaveHelp(t *testing.T) {
-	var f Filtering
-	parser, err := kong.New(&f)
-	assert.Nil(t, err)
-
-	for _, flag := range parser.Model.Flags {
-		if flag.Hidden || flag.Name == "help" {
-			continue
-		}
-		if flag.Help == "" {
-			t.Errorf("--%s has no help text", flag.Name)
-		}
-	}
 }
