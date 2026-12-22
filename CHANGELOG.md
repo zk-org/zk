@@ -27,7 +27,7 @@ Format: `<description> (by @<contributor>, #<pr number>)`
 - Foreign keys are enabled on every database connection, so deleting a note no
   longer leaves orphan links behind (by @piovani, #816)
 - `zk list --help` and `zk graph --help` show the description of `--created`
-  (by @basil-k-aji-dev, #TBD)
+  (by @basil-k-aji-dev, #821)
 
 ## 0.15.7
 
