@@ -24,6 +24,8 @@ Format: `<description> (by @<contributor>, #<pr number>)`
   @nikolas-sapa, #800)
 - A heading ending with a wikilink, such as `# [[ffmpeg]]`, no longer gets a
   trailing `]` in the note title (by @sagarrsharmaa, #811)
+- Foreign keys are enabled on every database connection, so deleting a note no
+  longer leaves orphan links behind (by @piovani, #816)
 
 ## 0.15.7
 
