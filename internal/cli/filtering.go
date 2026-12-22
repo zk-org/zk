@@ -34,7 +34,7 @@ type Filtering struct {
 	Related         []string `kong:"group='filter',placeholder='PATH',help='Find notes which might be related to the given ones.'" json:"related"`
 	MaxDistance     int      `kong:"group='filter',placeholder='COUNT',help='Maximum distance between two linked notes.'" json:"maxDistance"`
 	Recursive       bool     `kong:"group='filter',short='r',help='Follow links recursively.'" json:"recursive"`
-	Created         string   `kong:"group='filter',placeholder='DATE',help:'Find notes created on the given date.'" json:"created"`
+	Created         string   `kong:"group='filter',placeholder='DATE',help='Find notes created on the given date.'" json:"created"`
 	CreatedBefore   string   `kong:"group='filter',placeholder='DATE',help='Find notes created before the given date.'" json:"createdBefore"`
 	CreatedAfter    string   `kong:"group='filter',placeholder='DATE',help='Find notes created after the given date.'" json:"createdAfter"`
 	Modified        string   `kong:"group='filter',placeholder='DATE',help='Find notes modified on the given date.'" json:"modified"`
