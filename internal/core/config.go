@@ -436,7 +436,11 @@ func ParseConfig(content []byte, path string, parentConfig Config, isGlobal bool
 			parent = config.RootGroupConfig()
 		}
 
-		config.Groups[name] = parent.merge(dirTOML, name)
+		merged, err := parent.merge(dirTOML, name)
+		if err != nil {
+			return config, fmt.Errorf("failed to expand template path from config for group %s: %w", name, err)
+		}
+		config.Groups[name] = merged
 	}
 
 	// Format
@@ -569,7 +573,7 @@ func ParseConfig(content []byte, path string, parentConfig Config, isGlobal bool
 	return config, nil
 }
 
-func (c GroupConfig) merge(tomlConf tomlGroupConfig, name string) GroupConfig {
+func (c GroupConfig) merge(tomlConf tomlGroupConfig, name string) (GroupConfig, error) {
 	res := c.Clone()
 
 	if tomlConf.Paths != nil {
@@ -588,7 +592,11 @@ func (c GroupConfig) merge(tomlConf tomlGroupConfig, name string) GroupConfig {
 		res.Note.Extension = note.Extension
 	}
 	if note.Template != "" {
-		res.Note.BodyTemplatePath = ptr.NotEmptyString(note.Template)
+		expanded, err := paths.ExpandPath(note.Template)
+		if err != nil {
+			return res, err
+		}
+		res.Note.BodyTemplatePath = ptr.NotEmptyString(expanded)
 	}
 	if note.IDLength != 0 {
 		res.Note.IDOptions.Length = note.IDLength
@@ -611,7 +619,7 @@ func (c GroupConfig) merge(tomlConf tomlGroupConfig, name string) GroupConfig {
 		maps.Copy(res.Extra, tomlConf.Extra)
 	}
 
-	return res
+	return res, nil
 }
 
 // tomlConfig holds the TOML representation of Config
