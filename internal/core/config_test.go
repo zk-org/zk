@@ -473,6 +473,29 @@ func TestParseMergesGroupConfig(t *testing.T) {
 
 // Some properties like `pager` and `fzf.preview` differentiate between not
 // being set and an empty string.
+func TestParseExpandsGroupTemplatePath(t *testing.T) {
+	t.Setenv("ZK_TEST_TEMPLATES", "/tmp/zk-templates")
+
+	conf, err := ParseConfig([]byte(`
+		[note]
+		template = "$ZK_TEST_TEMPLATES/root.md"
+
+		[group.log.note]
+		template = "$ZK_TEST_TEMPLATES/log.md"
+
+		[group.rel.note]
+		template = "rel.md"
+	`), ".zk/config.toml", NewDefaultConfig(), true)
+	assert.Nil(t, err)
+
+	// The root template path is expanded...
+	assert.Equal(t, conf.Note.BodyTemplatePath, ptr.String("/tmp/zk-templates/root.md"))
+	// ...and so must be the template path of a group.
+	assert.Equal(t, conf.Groups["log"].Note.BodyTemplatePath, ptr.String("/tmp/zk-templates/log.md"))
+	// A relative path is left untouched, to be looked up in the templates directory.
+	assert.Equal(t, conf.Groups["rel"].Note.BodyTemplatePath, ptr.String("rel.md"))
+}
+
 func TestParsePreservePropertiesAllowingEmptyValues(t *testing.T) {
 	conf, err := ParseConfig([]byte(`
 		[tool]
