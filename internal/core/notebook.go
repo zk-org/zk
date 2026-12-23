@@ -317,7 +317,28 @@ func (n *Notebook) FindCollections(kind CollectionKind, sorters []CollectionSort
 
 // RelPath returns the path relative to the notebook root to the given path.
 func (n *Notebook) RelPath(originalPath string) (string, error) {
-	path, err := n.fs.Abs(originalPath)
+	path := originalPath
+	if !filepath.IsAbs(path) {
+		// Relative paths are resolved against the working directory. If that
+		// lands outside the notebook while we're also outside of it, fall back
+		// to resolving against the notebook root.
+		path = filepath.Join(n.fs.WorkingDir(), path)
+		insideNotebook, err := n.fs.IsDescendantOf(n.Path, path)
+		if err != nil {
+			return path, fmt.Errorf("%v: not a valid notebook path: %w", originalPath, err)
+		}
+		if !insideNotebook {
+			cwdInsideNotebook, err := n.fs.IsDescendantOf(n.Path, n.fs.WorkingDir())
+			if err != nil {
+				return path, fmt.Errorf("%v: not a valid notebook path: %w", originalPath, err)
+			}
+			if !cwdInsideNotebook {
+				path = filepath.Join(n.Path, originalPath)
+			}
+		}
+	}
+
+	path, err := n.fs.Abs(path)
 	if err != nil {
 		return path, fmt.Errorf("%v: not a valid notebook path: %w", originalPath, err)
 	}
