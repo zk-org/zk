@@ -148,11 +148,25 @@ func (n *Notebook) Rename(opts RenameOpts) (RenamePlan, error) {
 			return err
 		}
 
+		for _, edit := range renamePlan.Edits {
+			err = n.verifyEdit(edit)
+			if err != nil {
+				return err
+			}
+		}
+
 		if opts.DryRun {
 			return errRenameDryRun
 		}
 
-		return errors.New("TODO: actually move and edit the files.")
+		for _, edit := range renamePlan.Edits {
+			err = n.applyEdit(edit)
+			if err != nil {
+				return err
+			}
+		}
+
+		return n.fs.Rename(filepath.Join(n.Path, renamePlan.OldPath), filepath.Join(n.Path, renamePlan.NewPath))
 	})
 	if err != nil {
 		if errors.Is(err, errRenameDryRun) {
@@ -165,14 +179,14 @@ func (n *Notebook) Rename(opts RenameOpts) (RenamePlan, error) {
 
 }
 
-func (n *Notebook) applyEdit(edit FileEdit) error {
+func (n *Notebook) verifyEdit(edit FileEdit) error {
+
 	abspath := filepath.Join(n.Path, edit.Path)
 	fileContents, err := n.fs.Read(abspath)
 	if err != nil {
 		return err
 	}
-	// we apply the edits in reverse order in order to keep early edits from modifying the byte offsets of later ones.
-	for _, subEdit := range slices.Backward(edit.Edits) {
+	for _, subEdit := range edit.Edits {
 		// could be invalid if the file has shortened since the last index.
 		if !(0 <= subEdit.EditStart && subEdit.EditStart < subEdit.EditEnd && subEdit.EditEnd <= len(fileContents)) {
 			return fmt.Errorf("editCheck: offsets inconsistent with file size of %s", edit.Path)
@@ -181,28 +195,19 @@ func (n *Notebook) applyEdit(edit FileEdit) error {
 		if string(fileContents[subEdit.EditStart:subEdit.EditEnd]) != subEdit.OldContent {
 			return fmt.Errorf("editCheck: %s contents does not match the index between %d:%d", edit.Path, subEdit.EditStart, subEdit.EditEnd)
 		}
-		fileContents = slices.Replace(fileContents, subEdit.EditStart, subEdit.EditEnd, []byte(subEdit.NewContent)...)
 	}
-	return n.fs.Replace(abspath, fileContents)
+	return nil
 }
 
-func (n *Notebook) undoEdit(edit FileEdit) error {
+func (n *Notebook) applyEdit(edit FileEdit) error {
 	abspath := filepath.Join(n.Path, edit.Path)
 	fileContents, err := n.fs.Read(abspath)
 	if err != nil {
 		return err
 	}
-	// we apply the edit undos from start to end, that way our editStarts remain valid.
-	for _, subEdit := range edit.Edits {
-		rollbackEnd := subEdit.EditStart + len(subEdit.NewContent)
-		if !(0 <= subEdit.EditStart && rollbackEnd <= len(fileContents)) {
-			return fmt.Errorf("editRollback: offsets inconsistent with file size of %s", edit.Path)
-		}
-		if string(fileContents[subEdit.EditStart:rollbackEnd]) != subEdit.NewContent {
-			return fmt.Errorf("editRollback: %s contents inconsistent at %d:%d", edit.Path, subEdit.EditStart, rollbackEnd)
-
-		}
-		fileContents = slices.Replace(fileContents, subEdit.EditStart, rollbackEnd, []byte(subEdit.OldContent)...)
+	// we apply the edits in reverse order in order to keep early edits from modifying the byte offsets of later ones.
+	for _, subEdit := range slices.Backward(edit.Edits) {
+		fileContents = slices.Replace(fileContents, subEdit.EditStart, subEdit.EditEnd, []byte(subEdit.NewContent)...)
 	}
 	return n.fs.Replace(abspath, fileContents)
 }

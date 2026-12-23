@@ -80,3 +80,8 @@ func (fs *fileStorageMock) Replace(path string, content []byte) error {
 	fs.files[path] = string(content)
 	return nil
 }
+func (fs *fileStorageMock) Rename(oldPath string, newPath string) error{
+	fs.files[newPath] = fs.files[oldPath]
+	delete(fs.files, oldPath)
+	return nil
+}

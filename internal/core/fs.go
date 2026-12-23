@@ -40,4 +40,7 @@ type FileStorage interface {
 	// Replace replaces the contents of a given file path via an atomic write+rename operation,
 	// leaving the original file in place in case of an error.
 	Replace(path string, content []byte) error
+
+	// Rename moves or renames a file.
+	Rename(oldPath string, newPath string) error
 }

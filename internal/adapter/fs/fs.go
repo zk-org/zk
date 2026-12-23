@@ -193,3 +193,14 @@ func (fs *FileStorage) Replace(path string, content []byte) error {
 	}
 	return nil
 }
+
+func (fs *FileStorage) Rename(oldPath string, newPath string) error {
+	dir := filepath.Dir(newPath)
+	if dir != "." && dir != ".." {
+		err := os.MkdirAll(dir, os.ModePerm)
+		if err != nil {
+			return err
+		}
+	}
+	return os.Rename(oldPath, newPath)
+}
