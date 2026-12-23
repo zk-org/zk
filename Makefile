@@ -13,15 +13,15 @@ test:
 
 # Run end-to-end tests.
 tesh: build
-	@PATH=".:$(shell pwd):$(PATH)" tesh tests tests/fixtures
+	@env -u ZK_NOTEBOOK_DIR SHELL=/bin/sh PATH=".:$(shell pwd):$(PATH)" tesh tests tests/fixtures
 
 # Run end-to-end tests and prints difference as raw bytes.
 teshb: build
-	@PATH=".:$(shell pwd):$(PATH)" tesh -b tests tests/fixtures
+	@env -u ZK_NOTEBOOK_DIR SHELL=/bin/sh PATH=".:$(shell pwd):$(PATH)" tesh -b tests tests/fixtures
 
 # Update end-to-end tests.
 tesh-update: build
-	PATH=".:$(shell pwd):$(PATH)" tesh -u tests tests/fixtures
+	env -u ZK_NOTEBOOK_DIR SHELL=/bin/sh PATH=".:$(shell pwd):$(PATH)" tesh -u tests tests/fixtures
 
 testdata:
 	$(call go,build,-o gentestdata ./cmd/gentestdata)
