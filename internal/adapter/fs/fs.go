@@ -158,3 +158,38 @@ func (fs *FileStorage) Write(path string, content []byte) error {
 	_, err = f.Write(content)
 	return err
 }
+
+func (fs *FileStorage) Replace(path string, content []byte) error {
+	dir := filepath.Dir(path)
+	stats, err := os.Stat(path)
+	if err != nil {
+		return err
+	}
+	file, err := os.CreateTemp(dir, filepath.Base(path))
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			file.Close()
+			os.Remove(file.Name())
+		}
+	}()
+	_, err = file.Write(content)
+	if err != nil {
+		return err
+	}
+	err = file.Chmod(stats.Mode().Perm())
+	if err != nil {
+		return err
+	}
+	err = file.Close()
+	if err != nil {
+		return err
+	}
+	err = os.Rename(file.Name(), path)
+	if err != nil {
+		return err
+	}
+	return nil
+}

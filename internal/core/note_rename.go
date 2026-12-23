@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -164,6 +165,48 @@ func (n *Notebook) Rename(opts RenameOpts) (RenamePlan, error) {
 
 }
 
+func (n *Notebook) applyEdit(edit FileEdit) error {
+	abspath := filepath.Join(n.Path, edit.Path)
+	fileContents, err := n.fs.Read(abspath)
+	if err != nil {
+		return err
+	}
+	// we apply the edits in reverse order in order to keep early edits from modifying the byte offsets of later ones.
+	for _, subEdit := range slices.Backward(edit.Edits) {
+		// could be invalid if the file has shortened since the last index.
+		if !(0 <= subEdit.EditStart && subEdit.EditStart < subEdit.EditEnd && subEdit.EditEnd <= len(fileContents)) {
+			return fmt.Errorf("editCheck: offsets inconsistent with file size of %s", edit.Path)
+		}
+		// dont want to mangle things if the file has changed since the last index.
+		if string(fileContents[subEdit.EditStart:subEdit.EditEnd]) != subEdit.OldContent {
+			return fmt.Errorf("editCheck: %s contents does not match the index between %d:%d", edit.Path, subEdit.EditStart, subEdit.EditEnd)
+		}
+		fileContents = slices.Replace(fileContents, subEdit.EditStart, subEdit.EditEnd, []byte(subEdit.NewContent)...)
+	}
+	return n.fs.Replace(abspath, fileContents)
+}
+
+func (n *Notebook) undoEdit(edit FileEdit) error {
+	abspath := filepath.Join(n.Path, edit.Path)
+	fileContents, err := n.fs.Read(abspath)
+	if err != nil {
+		return err
+	}
+	// we apply the edit undos from start to end, that way our editStarts remain valid.
+	for _, subEdit := range edit.Edits {
+		rollbackEnd := subEdit.EditStart + len(subEdit.NewContent)
+		if !(0 <= subEdit.EditStart && rollbackEnd <= len(fileContents)) {
+			return fmt.Errorf("editRollback: offsets inconsistent with file size of %s", edit.Path)
+		}
+		if string(fileContents[subEdit.EditStart:rollbackEnd]) != subEdit.NewContent {
+			return fmt.Errorf("editRollback: %s contents inconsistent at %d:%d", edit.Path, subEdit.EditStart, rollbackEnd)
+
+		}
+		fileContents = slices.Replace(fileContents, subEdit.EditStart, rollbackEnd, []byte(subEdit.OldContent)...)
+	}
+	return n.fs.Replace(abspath, fileContents)
+}
+
 func (n *Notebook) buildEdits(idx NoteIndex, affected map[string][]ResolvedLink) ([]FileEdit, error) {
 	ret := make([]FileEdit, 0, len(affected))
 	formatter, err := n.NewLinkFormatter()
@@ -179,11 +222,14 @@ func (n *Notebook) buildEdits(idx NoteIndex, affected map[string][]ResolvedLink)
 		// Absent an error, links[0].SourceID will always give a search return of *exactly* one note.
 		note := notes[0]
 		for _, link := range links {
-			start, end := link.LinkStart, link.LinkEnd
-			if !(0 <= start && start < end && end <= len(note.RawContent)) {
+			// reject neuron links, as we cannot reconstruct them.
+			if link.Type == LinkTypeWikiLink && len(link.Rels) > 0 {
+				return nil, fmt.Errorf("buildEdits: Neuron links are not supported at this time. (link from %s:%d -> %s)", link.SourcePath, link.LinkStart, link.TargetPath)
+			}
+			if !(0 <= link.LinkStart && link.LinkStart < link.LinkEnd && link.LinkEnd <= len(note.RawContent)) {
 				return nil, fmt.Errorf("buildEdits: miscalculation when building edits for %s -> %s", link.SourcePath, link.TargetPath)
 			}
-			oldContent := string(note.RawContent[start:end])
+			oldContent := string(note.RawContent[link.LinkStart:link.LinkEnd])
 			targets, err := idx.FindMinimal(NoteFindOpts{IncludeIDs: []NoteID{link.TargetID}})
 			if err != nil {
 				return nil, err
@@ -209,14 +255,14 @@ func (n *Notebook) buildEdits(idx NoteIndex, affected map[string][]ResolvedLink)
 			edit := Edit{
 				OldContent: oldContent,
 				NewContent: newContent,
-				EditStart:  start,
-				EditEnd:    end,
+				EditStart:  link.LinkStart,
+				EditEnd:    link.LinkEnd,
 			}
 
 			// parse the generated link.
 			err = n.CheckLink(idx, edit.NewContent, note.Path, link.TargetID)
 			if err != nil {
-				return nil, fmt.Errorf("%s:%d: %w", path, start, err)
+				return nil, fmt.Errorf("%s:%d: %w", path, link.LinkStart, err)
 			}
 			if oldContent != newContent {
 				edits = append(edits, edit)

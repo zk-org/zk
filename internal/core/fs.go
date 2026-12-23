@@ -36,4 +36,8 @@ type FileStorage interface {
 	// Write creates or overwrite the content at the given file path, creating
 	// any intermediate directories if needed.
 	Write(path string, content []byte) error
+	
+	// Replace replaces the contents of a given file path via an atomic write+rename operation,
+	// leaving the original file in place in case of an error.
+	Replace(path string, content []byte) error
 }

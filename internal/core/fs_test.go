@@ -76,3 +76,7 @@ func (fs *fileStorageMock) Write(path string, content []byte) error {
 	fs.files[path] = string(content)
 	return nil
 }
+func (fs *fileStorageMock) Replace(path string, content []byte) error {
+	fs.files[path] = string(content)
+	return nil
+}
