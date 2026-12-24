@@ -94,6 +94,17 @@ title: A title
 
 Paragraph
 `, "Paragraph")
+	// Frontmatter without a title
+	test(`---
+description: A description
+---
+
+Paragraph
+`, "Paragraph")
+	test("---\ntitle: 1984\n---\nParagraph", "Paragraph")
+	test("---\ndate: 2026-01-01\n---\n", "")
+	// Horizontal rules are not a frontmatter
+	test("Intro\n\n---\n\nMiddle\n\n---\n\nEnd", "Intro\n\n---\n\nMiddle\n\n---\n\nEnd")
 }
 
 func TestParseLead(t *testing.T) {
