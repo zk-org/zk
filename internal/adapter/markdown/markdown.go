@@ -117,6 +117,13 @@ func (p *Parser) ParseNoteContent(content string) (*core.NoteContent, error) {
 
 // parseTitle extracts the note title with its node.
 func parseTitle(frontmatter frontmatter, root ast.Node, source []byte) (title *string, bodyStart, titleStart, titleEnd int, err error) {
+	// Without a heading, the body still starts after the frontmatter. The
+	// frontmatter regex also matches rules further down in the note, which
+	// don't have any values.
+	if frontmatter.start == 0 && len(frontmatter.values) > 0 {
+		bodyStart = frontmatter.end
+	}
+
 	if title = frontmatter.getString("title", "Title"); title != nil {
 		bodyStart = frontmatter.end
 		return
