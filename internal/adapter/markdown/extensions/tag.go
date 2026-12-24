@@ -38,6 +38,8 @@ func (n *Tags) Kind() ast.NodeKind {
 //
 // Are authorized in a tag:
 // * unicode categories [L]etter and [N]umber
+// * combining [M]arks, such as vowel signs, except variation selectors
+// * zero width (non-)joiners inside a tag
 // * / @ ' ~ - _ $ % & + = and when possible # :
 // * any character escaped with \, including whitespace
 type TagExt struct {
@@ -127,7 +129,7 @@ func (p *hashtagParser) Parse(parent ast.Node, block text.Reader, pc parser.Cont
 
 		} else if parsingMultiWordTag {
 			// Parsing a multi-word tag candidate.
-			if isValidTagChar(char, '#') || unicode.IsSpace(char) {
+			if isValidTagChar(char, '#') || isJoiner(char) || unicode.IsSpace(char) {
 				appendChar(char)
 			} else if char == '#' {
 				// A valid multi-word tag must not have a space before the closing #.
@@ -150,7 +152,7 @@ func (p *hashtagParser) Parse(parent ast.Node, block text.Reader, pc parser.Cont
 			parsingMultiWordTag = true
 			appendChar(char)
 
-		} else if !isValidTagChar(char, '#') {
+		} else if !isValidTagChar(char, '#') && !isJoiner(char) {
 			// Found an invalid character, the hashtag is complete.
 			break
 
@@ -159,7 +161,7 @@ func (p *hashtagParser) Parse(parent ast.Node, block text.Reader, pc parser.Cont
 		}
 	}
 
-	tag = strings.TrimSpace(tag)
+	tag = trimTag(tag)
 	if len(tag) == 0 || !isValidHashTag(tag) {
 		return nil
 	}
@@ -224,14 +226,14 @@ func (p *colontagParser) Parse(parent ast.Node, block text.Reader, pc parser.Con
 			escaping = true
 
 		} else if char == ':' {
-			tag = strings.TrimSpace(tag)
+			tag = trimTag(tag)
 			if !isValidTag(tag) {
 				break
 			}
 			tags = append(tags, tag)
 			tag = ""
 
-		} else if !isValidTagChar(char, ':') {
+		} else if !isValidTagChar(char, ':') && !isJoiner(char) {
 			// Found an invalid character, the colontag is complete.
 			break
 
@@ -257,7 +259,24 @@ func isValidTagChar(r rune, excluded rune) bool {
 		r == '/' || r == '@' || r == '\'' || r == '~' ||
 		r == '-' || r == '_' || r == '$' || r == '%' ||
 		r == '&' || r == '+' || r == '=' || r == ':' ||
-		r == '#')
+		r == '#' ||
+		// Vowel signs and accents are part of the word. Variation selectors are
+		// left out because they usually follow an emoji, as in "⚠️#tag".
+		(unicode.In(r, unicode.Mn, unicode.Mc) && !unicode.Is(unicode.Variation_Selector, r)))
+}
+
+// isJoiner matches the zero width joiner and non-joiner, used inside words in
+// Persian and Indic scripts.
+func isJoiner(r rune) bool {
+	return r == '\u200c' || r == '\u200d'
+}
+
+// trimTag removes surrounding spaces and joiners, which would otherwise create
+// a second tag looking the same.
+func trimTag(tag string) string {
+	return strings.TrimFunc(tag, func(r rune) bool {
+		return unicode.IsSpace(r) || isJoiner(r)
+	})
 }
 
 func isValidTag(tag string) bool {
