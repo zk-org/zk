@@ -27,7 +27,7 @@ Format: `<description> (by @<contributor>, #<pr number>)`
 - Foreign keys are enabled on every database connection, so deleting a note no
   longer leaves orphan links behind (by @piovani, #816)
 - The YAML frontmatter of a note without a title is no longer part of its body
-  and lead (by @kolinabir)
+  and lead (by @kolinabir, #825)
 
 ## 0.15.7
 
