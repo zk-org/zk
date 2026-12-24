@@ -28,7 +28,7 @@ Format: `<description> (by @<contributor>, #<pr number>)`
   longer leaves orphan links behind (by @piovani, #816)
 - Hashtags and colon tags are no longer cut at vowel signs, combining accents or
   zero width joiners, as in Bangla, Hindi, Tamil or Persian words (by
-  @kolinabir)
+  @kolinabir, #824)
 
 ## 0.15.7
 
