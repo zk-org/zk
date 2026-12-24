@@ -38,6 +38,7 @@ func (n *Tags) Kind() ast.NodeKind {
 //
 // Are authorized in a tag:
 // * unicode categories [L]etter and [N]umber
+// * combining [M]arks, such as vowel signs, except variation selectors
 // * / @ ' ~ - _ $ % & + = and when possible # :
 // * any character escaped with \, including whitespace
 type TagExt struct {
@@ -257,7 +258,10 @@ func isValidTagChar(r rune, excluded rune) bool {
 		r == '/' || r == '@' || r == '\'' || r == '~' ||
 		r == '-' || r == '_' || r == '$' || r == '%' ||
 		r == '&' || r == '+' || r == '=' || r == ':' ||
-		r == '#')
+		r == '#' ||
+		// Vowel signs and accents are part of the word. Variation selectors are
+		// left out because they usually follow an emoji, as in "⚠️#tag".
+		(unicode.In(r, unicode.Mn, unicode.Mc) && !unicode.Is(unicode.Variation_Selector, r)))
 }
 
 func isValidTag(tag string) bool {

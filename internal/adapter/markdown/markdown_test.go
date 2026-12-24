@@ -181,6 +181,11 @@ func TestParseHashtags(t *testing.T) {
 	test("#multiple#hashtags", []string{})
 	// Unicode hashtags
 	test("#libellé-français, #日本語ハッシュタグ", []string{"libellé-français", "日本語ハッシュタグ"})
+	// Combining marks are part of the tag
+	test("#বাংলা #हिन्दी #தமிழ் #cafe\u0301", []string{"বাংলা", "हिन्दी", "தமிழ்", "cafe\u0301"})
+	test("नमस्ते#invalid", []string{})
+	// Emojis with a variation selector or a keycap are not part of the tag
+	test("⚠️#warning 1️⃣#one #️⃣", []string{"warning", "one"})
 	// Punctuation breaking tags
 	test(
 		"#a #b, #c; #d. #e! #f? #g* #h\", #i(, #j), #k[, #l], #m{, #n}",
@@ -274,6 +279,7 @@ func TestParseColontags(t *testing.T) {
 	test(":multiple :colontags:", []string{"colontags"})
 	// Unicode colontags
 	test(":libellé-français:日本語ハッシュタグ:", []string{"libellé-français", "日本語ハッシュタグ"})
+	test(":বাংলা:हिन्दी:", []string{"বাংলা", "हिन्दी"})
 	// Punctuation is not allowed
 	test(":a : :b,: :c;: :d.: :e!: :f?: :g*: :h\": :i(: :j): :k[: :l]: :m{: :n}:", []string{})
 	// Authorized special characters
