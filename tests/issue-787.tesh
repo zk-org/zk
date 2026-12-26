@@ -1,0 +1,48 @@
+# A folder's notes are indexed before a sibling note whose name starts with the
+# folder's name, such as `a/b.md` before `a-c.md` and `a.md`. A refresh must
+# pair the notes on disk with the indexed ones in that same order, or a note
+# which did not change is reported as removed and added again.
+# https://github.com/zk-org/zk/issues/787
+
+$ cd blank
+
+$ mkdir a
+$ echo "# A" > a.md
+$ echo "# B" > a/b.md
+$ echo "# C" > a-c.md
+$ zk index -q
+
+# Adding a note in the folder leaves the sibling notes alone.
+$ echo "# X" > a/x.md
+$ zk index -v
+>- unchanged a/b.md
+>- added a/x.md
+>- unchanged a-c.md
+>- unchanged a.md
+>
+>Indexed 4 notes in 0s
+>  + 1 added
+>  ~ 0 modified
+>  - 0 removed
+
+# Removing a note from the folder only removes that note.
+$ rm a/b.md
+$ zk index -v
+>- removed a/b.md
+>- unchanged a/x.md
+>- unchanged a-c.md
+>- unchanged a.md
+>
+>Indexed 3 notes in 0s
+>  + 0 added
+>  ~ 0 modified
+>  - 1 removed
+
+# With `notebook.scan` disabled, no later command adds back a note which a
+# refresh dropped by mistake, so it would stay missing from the index.
+$ printf "\n[notebook]\nscan = false\n" >> .zk/config.toml
+$ rm a/x.md
+$ zk index -q
+$ zk list -qfpath --sort path
+>a-c.md
+>a.md

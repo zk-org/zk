@@ -1,7 +1,9 @@
 package paths
 
 import (
+	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 
@@ -37,6 +39,37 @@ func TestWalk(t *testing.T) {
 		"dir1 a space/a.md",
 		"dir2/a.md",
 	})
+}
+
+// Diff pairs the walked paths with the indexed ones by comparing their
+// SortablePath, so Walk must emit the paths in that order.
+func TestWalkIsOrderedBySortablePath(t *testing.T) {
+	root := t.TempDir()
+	files := []string{
+		"a.md", "a-c.md", "a!.md", "a b/x.md", "a/b.md", "a/b-c.md",
+		"a/b/c.md", "a.md.d/e.md", "A/a.md", "Z.md", "é/a.md", "é.md",
+	}
+	for _, f := range files {
+		abs := filepath.Join(root, filepath.FromSlash(f))
+		assert.Nil(t, os.MkdirAll(filepath.Dir(abs), 0o755))
+		assert.Nil(t, os.WriteFile(abs, []byte("# Note\n"), 0o644))
+	}
+
+	shouldIgnore := func(path string, isDir bool) (bool, error) {
+		return false, nil
+	}
+
+	actual := make([]string, 0)
+	for m := range Walk(root, &util.NullLogger, filepath.Base(root), shouldIgnore) {
+		actual = append(actual, filepath.ToSlash(m.Path))
+	}
+
+	assert.Equal(t, len(actual), len(files))
+	assert.True(t, sort.SliceIsSorted(actual, func(i, j int) bool {
+		return SortablePath(actual[i]) < SortablePath(actual[j])
+	}))
+	// The plain string order is a different one.
+	assert.False(t, sort.StringsAreSorted(actual))
 }
 
 // Walk should ignore all hidden files and dirs (prefixed with "."), with
