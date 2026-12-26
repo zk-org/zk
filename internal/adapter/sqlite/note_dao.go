@@ -135,13 +135,9 @@ func (d *NoteDAO) Indexed() (<-chan paths.Metadata, error) {
 
 // Add inserts a new note to the index.
 func (d *NoteDAO) Add(note core.Note) (core.NoteID, error) {
-	// For sortable_path, we replace in path / by the shortest non printable
-	// character available to make it sortable. Without this, sorting by the
-	// path would be a lexicographical sort instead of being the same order
-	// returned by filepath.Walk.
-	// \x01 is used instead of \x00, because SQLite treats \x00 as and end of
-	// string.
-	sortablePath := strings.ReplaceAll(note.Path, "/", "\x01")
+	// sortable_path keeps the indexed notes in the order returned by
+	// filepath.Walk, which paths.Diff relies on when refreshing the index.
+	sortablePath := paths.SortablePath(note.Path)
 	filename := filepath.Base(note.Path)
 
 	metadata := d.metadataToJSON(note)

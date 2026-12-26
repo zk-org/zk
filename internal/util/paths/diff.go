@@ -1,6 +1,9 @@
 package paths
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // DiffChange represents a file change made in a directory.
 type DiffChange struct {
@@ -60,8 +63,9 @@ func (k DiffKind) Symbol() string {
 //
 // Returns the number of files in the source.
 //
-// Warning: The Metadata have to be sorted by their Path for the diffing to
-// work properly.
+// Warning: The Metadata have to be sorted by their Path, in the order
+// filepath.Walk emits them (see SortablePath), for the diffing to work
+// properly.
 func Diff(source, target <-chan Metadata, forceModified bool, callback func(DiffChange) error) (int, error) {
 	var err error
 	var sourceFile, targetFile Metadata
@@ -128,7 +132,7 @@ func (p *diffPair) diff(forceModified bool) *DiffChange {
 		p.target = nil
 
 	default: // Different files, one has been added or removed.
-		if p.source.Path < p.target.Path {
+		if SortablePath(p.source.Path) < SortablePath(p.target.Path) {
 			change = &DiffChange{p.source.Path, DiffAdded}
 			p.source = nil
 		} else {
@@ -138,4 +142,17 @@ func (p *diffPair) diff(forceModified bool) *DiffChange {
 	}
 
 	return change
+}
+
+// SortablePath returns a key which orders paths the way filepath.Walk emits
+// them: a folder's content comes before a sibling file whose name starts with
+// the folder's name, e.g. "a/b.md" < "a-c.md" < "a.md". A plain string
+// comparison puts "a-c.md" and "a.md" first, because "-" and "." sort before
+// "/".
+//
+// The index stores this key in the notes' sortable_path column, so that it
+// returns the indexed paths in the same order. \x01 is used instead of \x00,
+// because SQLite treats \x00 as the end of a string.
+func SortablePath(path string) string {
+	return strings.ReplaceAll(path, "/", "\x01")
 }

@@ -300,6 +300,51 @@ func TestDiffCancellation(t *testing.T) {
 	assert.Err(t, err, "cancelled")
 }
 
+// filepath.Walk lists a folder's content before a sibling file whose name
+// extends the folder's name, and the index returns its paths in the same
+// order. The diff must pair them with that order, not a plain string order.
+// https://github.com/zk-org/zk/issues/787
+func TestDiffFolderContentBeforeSiblingFile(t *testing.T) {
+	// a/b.md was removed.
+	source := []Metadata{
+		{Path: "a.md", Modified: date1},
+		{Path: "c.md", Modified: date2},
+	}
+	target := []Metadata{
+		{Path: "a/b.md", Modified: date3},
+		{Path: "a.md", Modified: date1},
+		{Path: "c.md", Modified: date2},
+	}
+
+	test(t, source, target, false, []DiffChange{
+		{Path: "a/b.md", Kind: DiffRemoved},
+		{Path: "a.md", Kind: DiffUnchanged},
+		{Path: "c.md", Kind: DiffUnchanged},
+	})
+}
+
+func TestDiffAddedInFolderBeforeSiblingFile(t *testing.T) {
+	// a/x.md was added.
+	source := []Metadata{
+		{Path: "a/b.md", Modified: date1},
+		{Path: "a/x.md", Modified: date2},
+		{Path: "a-c.md", Modified: date3},
+		{Path: "d.md", Modified: date1},
+	}
+	target := []Metadata{
+		{Path: "a/b.md", Modified: date1},
+		{Path: "a-c.md", Modified: date3},
+		{Path: "d.md", Modified: date1},
+	}
+
+	test(t, source, target, false, []DiffChange{
+		{Path: "a/b.md", Kind: DiffUnchanged},
+		{Path: "a/x.md", Kind: DiffAdded},
+		{Path: "a-c.md", Kind: DiffUnchanged},
+		{Path: "d.md", Kind: DiffUnchanged},
+	})
+}
+
 func test(t *testing.T, source, target []Metadata, forceModified bool, expected []DiffChange) {
 	expectedCount := len(source)
 	received := make([]DiffChange, 0)
