@@ -334,6 +334,9 @@ func (n *Notebook) buildEdits(idx NoteIndex, affected map[string][]ResolvedLink)
 			Edits: edits,
 		})
 	}
+	sort.Slice(ret, func(i, j int) bool {
+		return ret[i].Path < ret[j].Path
+	})
 	return ret, nil
 }
 

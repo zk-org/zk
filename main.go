@@ -26,11 +26,12 @@ var root struct {
 	Index  cmd.Index  `cmd group:"zk" help:"Index the notes to be searchable."`
 	Config cmd.Config `cmd group:"zk" help:"List configuration parameters."`
 
-	New   cmd.New   `cmd group:"notes" help:"Create a new note in the given notebook directory."`
-	List  cmd.List  `cmd group:"notes" help:"List notes matching the given criteria."`
-	Graph cmd.Graph `cmd group:"notes" help:"Produce a graph of the notes matching the given criteria."`
-	Edit  cmd.Edit  `cmd group:"notes" help:"Edit notes matching the given criteria."`
-	Tag   cmd.Tag   `cmd group:"notes" help:"Manage the note tags."`
+	New    cmd.New    `cmd group:"notes" help:"Create a new note in the given notebook directory."`
+	List   cmd.List   `cmd group:"notes" help:"List notes matching the given criteria."`
+	Graph  cmd.Graph  `cmd group:"notes" help:"Produce a graph of the notes matching the given criteria."`
+	Edit   cmd.Edit   `cmd group:"notes" help:"Edit notes matching the given criteria."`
+	Rename cmd.Rename `cmd group:"notes" help:"Rename or move notes while keeping links intact"`
+	Tag    cmd.Tag    `cmd group:"notes" help:"Manage the note tags."`
 
 	NotebookDir string  `type:path placeholder:PATH help:"Turn off notebook auto-discovery and set manually the notebook where commands are run."`
 	WorkingDir  string  `short:W type:path placeholder:PATH help:"Run as if zk was started in <PATH> instead of the current working directory."`
