@@ -180,7 +180,46 @@ func (n *Notebook) Rename(opts RenameOpts) (RenamePlan, error) {
 			}
 		}
 
-		return n.fs.Rename(filepath.Join(n.Path, renamePlan.OldPath), filepath.Join(n.Path, renamePlan.NewPath))
+		err = n.fs.Rename(filepath.Join(n.Path, renamePlan.OldPath), filepath.Join(n.Path, renamePlan.NewPath))
+		if err != nil {
+			return err
+		}
+
+		// reindex all touched notes.
+		// This would be so much simpler with proper iterator mapping support.
+		pathsToReindex := make(map[string]struct{})
+		movedIds := make([]NoteID, 0, len(toMove))
+		movedOldPaths := make(map[string]struct{})
+		for _, note := range toMove {
+			movedIds = append(movedIds, note.ID)
+			movedOldPaths[note.Path] = struct{}{}
+		}
+		// find the notes new path in the index
+		moved, err := idx.FindMinimal(NoteFindOpts{IncludeIDs: movedIds})
+		if err != nil {
+			return err
+		}
+		for _, note := range moved {
+			pathsToReindex[note.Path] = struct{}{}
+		}
+		for _, edit := range renamePlan.Edits {
+			_, moved := movedOldPaths[edit.Path]
+			if !moved {
+				pathsToReindex[edit.Path] = struct{}{}
+			}
+		}
+		for path, _ := range pathsToReindex {
+			note, err := n.ParseNoteAt(filepath.Join(n.Path, path))
+			if err != nil {
+				return err
+			}
+			err = idx.Update(*note)
+			if err != nil {
+				return err
+			}
+		}
+
+		return nil
 	})
 	if err != nil {
 		if errors.Is(err, errRenameDryRun) {
