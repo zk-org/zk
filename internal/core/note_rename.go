@@ -69,6 +69,10 @@ func (n *Notebook) Rename(opts RenameOpts) (RenamePlan, error) {
 		return RenamePlan{}, fmt.Errorf("rename: new path is notebook root")
 	}
 
+	if !filepath.IsLocal(renamePlan.NewPath) {
+		return RenamePlan{}, fmt.Errorf("rename: newpath is not descendant of notebook root.")
+	}
+
 	oldPathIsFile, err := n.fs.FileExists(filepath.Join(n.Path, renamePlan.OldPath))
 	if err != nil {
 		return RenamePlan{}, fmt.Errorf("rename: %w", err)
@@ -87,6 +91,16 @@ func (n *Notebook) Rename(opts RenameOpts) (RenamePlan, error) {
 	newPathIsDir, err := n.fs.DirExists(filepath.Join(n.Path, renamePlan.NewPath))
 	if err != nil {
 		return RenamePlan{}, fmt.Errorf("rename: %w", err)
+	}
+
+	if oldPathIsDir {
+		rel, err := filepath.Rel(renamePlan.OldPath, renamePlan.NewPath)
+		if err != nil {
+			return RenamePlan{}, fmt.Errorf("rename: %w", err)
+		}
+		if filepath.IsLocal(rel) {
+			return RenamePlan{}, fmt.Errorf("rename: newpath is a descendant of oldpath.")
+		}
 	}
 
 	if !opts.Force {
