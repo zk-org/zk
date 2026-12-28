@@ -39,18 +39,24 @@ func (cmd *Rename) Run(container *cli.Container) error {
 	if err != nil {
 		return err
 	}
+	totalLinks := 0
+	for _, file := range plan.Edits {
+		totalLinks += len(file.Edits)
+	}
 	if cmd.DryRun {
 		fmt.Printf("would move %q -> %q\n", plan.OldPath, plan.NewPath)
-		totalLinks := 0
-		for _, file := range plan.Edits {
-			totalLinks += len(file.Edits)
-		}
 		fmt.Printf("would update %d links in %d files\n", totalLinks, len(plan.Edits))
 		for _, file := range plan.Edits {
-			fmt.Printf("\t\"%q\":\n", file.Path)
+			fmt.Printf("\t%q:\n", file.Path)
 			for _, edit := range file.Edits {
-				fmt.Printf("\t\t\"%q\" -> \"%q\"\n", edit.OldContent, edit.NewContent)
+				fmt.Printf("\t\t%q -> %q\n", edit.OldContent, edit.NewContent)
 			}
+		}
+	} else {
+		fmt.Printf("%q -> %q\n", plan.OldPath, plan.NewPath)
+		fmt.Printf("updated %d links in %d files\n", totalLinks, len(plan.Edits))
+		for _, file := range plan.Edits {
+			fmt.Printf("\t%q: %d links rewritten\n", file.Path, len(file.Edits))
 		}
 	}
 	return nil
