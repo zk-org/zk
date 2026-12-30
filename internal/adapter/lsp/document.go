@@ -125,7 +125,7 @@ func (d *document) ContentAtRange(rng protocol.Range) string {
 // GetLine returns the line at the given index.
 func (d *document) GetLine(index int) (string, bool) {
 	lines := d.GetLines()
-	if index < 0 || index > len(lines) {
+	if index < 0 || index >= len(lines) {
 		return "", false
 	}
 	return lines[index], true
