@@ -505,6 +505,33 @@ func TestDocument_IsTagPosition(t *testing.T) {
 			expected: true,
 		},
 		{
+			name:    "just after # on a line with a multi-byte character",
+			content: "café #tag",
+			pos: protocol.Position{
+				Line:      0,
+				Character: 6,
+			},
+			expected: true,
+		},
+		{
+			name:    "just after # on a line with a surrogate pair",
+			content: "😀 #tag",
+			pos: protocol.Position{
+				Line:      0,
+				Character: 4,
+			},
+			expected: true,
+		},
+		{
+			name:    "at the start of a hashtag (#) on a line with a multi-byte character",
+			content: "café #tag",
+			pos: protocol.Position{
+				Line:      0,
+				Character: 5,
+			},
+			expected: false,
+		},
+		{
 			name:    "utf-16 test out of bounds",
 			content: "#雨果",
 			pos: protocol.Position{
