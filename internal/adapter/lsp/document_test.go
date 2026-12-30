@@ -296,6 +296,13 @@ func TestDocument_LookBehind(t *testing.T) {
 			expected: "",
 		},
 		{
+			name:     "line index right after the last line",
+			content:  "lorem\nipsum",
+			pos:      protocol.Position{Line: 2, Character: 0},
+			length:   0,
+			expected: "",
+		},
+		{
 			name:     "out of bound length",
 			content:  "hello world",
 			pos:      protocol.Position{Line: 0, Character: 5},
@@ -352,6 +359,13 @@ func TestDocument_LookForward(t *testing.T) {
 			name:     "out of bound line index",
 			content:  "lorem\nipsum\ndor\nsit\n",
 			pos:      protocol.Position{Line: 6, Character: 0},
+			length:   0,
+			expected: "",
+		},
+		{
+			name:     "line index right after the last line",
+			content:  "lorem\nipsum",
+			pos:      protocol.Position{Line: 2, Character: 0},
 			length:   0,
 			expected: "",
 		},
@@ -560,6 +574,12 @@ func TestDocument_WordAt(t *testing.T) {
 			content:  "ビール 焼酎 ジン ワイン ウィスキー",
 			pos:      protocol.Position{Line: 0, Character: 100},
 			expected: "ウィスキー",
+		},
+		{
+			name:     "line index right after the last line",
+			content:  "Hello\nWorld",
+			pos:      protocol.Position{Line: 2, Character: 0},
+			expected: "",
 		},
 	}
 
