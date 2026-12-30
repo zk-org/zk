@@ -35,8 +35,5 @@ func TimeFromNatural(date string) (time.Time, error) {
 	if t, err := time.ParseInLocation("2006", date, time.Local); err == nil {
 		return t, nil
 	}
-	if t, err := time.ParseInLocation("15:04", date, time.Local); err == nil {
-		return t, nil
-	}
 	return naturaldate.Parse(date, time.Now(), naturaldate.WithDirection(naturaldate.Past))
 }

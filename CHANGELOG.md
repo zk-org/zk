@@ -26,6 +26,8 @@ Format: `<description> (by @<contributor>, #<pr number>)`
   trailing `]` in the note title (by @sagarrsharmaa, #811)
 - Foreign keys are enabled on every database connection, so deleting a note no
   longer leaves orphan links behind (by @piovani, #816)
+- A time of day such as `10:30` given to a date filter or the `{{date}}` helper
+  now means today at that time instead of the year 0 (by @piovani, #827)
 
 ## 0.15.7
 

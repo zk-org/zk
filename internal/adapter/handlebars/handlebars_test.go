@@ -355,6 +355,7 @@ func TestFormatDateHelperElapsedViaTimeMultiplication(t *testing.T) {
 func TestDateHelper(t *testing.T) {
 	context := map[string]any{"now": time.Date(2009, 11, 17, 20, 34, 58, 651387237, time.UTC)}
 	testString(t, "{{format-date (date \"2009-11-17T20:34:58\") 'timestamp'}}", context, "200911172034")
+	testString(t, "{{format-date (date \"10:30\") '%Y-%m-%d %H:%M'}}", context, time.Now().Format("2006-01-02")+" 10:30")
 }
 
 func TestShellHelper(t *testing.T) {
