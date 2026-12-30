@@ -329,14 +329,15 @@ func (d *document) IsTagPosition(position protocol.Position, noteContentParser c
 		return false
 	}
 	line := lines[lineIdx]
-	utf16Len := len(utf16.Encode([]rune(line)))
-	if utf16Len < charIdx {
+	utf16Line := utf16.Encode([]rune(line))
+	if len(utf16Line) < charIdx {
 		return false
 	}
+	byteIdx := len(string(utf16.Decode(utf16Line[:charIdx])))
 	// https://github.com/zk-org/zk/issues/144#issuecomment-1006108485
-	line = line[:charIdx] + "ZK_PLACEHOLDER" + line[charIdx:]
+	line = line[:byteIdx] + "ZK_PLACEHOLDER" + line[byteIdx:]
 	lines[lineIdx] = line
-	targetWord := strutil.WordAt(line, charIdx)
+	targetWord := strutil.WordAt(line, byteIdx)
 	if targetWord == "" {
 		return false
 	}

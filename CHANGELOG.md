@@ -26,6 +26,8 @@ Format: `<description> (by @<contributor>, #<pr number>)`
   trailing `]` in the note title (by @sagarrsharmaa, #811)
 - Foreign keys are enabled on every database connection, so deleting a note no
   longer leaves orphan links behind (by @piovani, #816)
+- LSP tag completion works after a `#` on a line with multi-byte characters
+  before the cursor (by @piovani, #828)
 
 ## 0.15.7
 
