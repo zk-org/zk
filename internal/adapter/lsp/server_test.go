@@ -414,3 +414,71 @@ func TestServer_fileExistsForLink(t *testing.T) {
 		})
 	}
 }
+
+// Opening a notebook for the first time through the server must refresh its
+// index, like the CLI does before running a command. Otherwise, a notebook
+// opened on demand stays unindexed and link completion returns no items until
+// a note is saved.
+func TestServer_notebookOf_refreshesIndexOnFirstUse(t *testing.T) {
+	fixture := getNotebookFixture("completion")
+
+	fs, err := fs.NewFileStorage(fixture.Path, &util.NullLogger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixture.FS = fs
+
+	// Empty index: the notebook was never indexed.
+	db, err := sqlite.OpenInMemory()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+
+	config := core.NewDefaultConfig()
+	parser := markdown.NewParser(markdown.ParserOpts{
+		HashtagEnabled: true,
+	}, &util.NullLogger)
+
+	store := core.NewNotebookStore(config, core.NotebookStorePorts{
+		FS:             fs,
+		TemplateLoader: &core.NullTemplateLoader,
+		NotebookFactory: func(path string, config core.Config) (*core.Notebook, error) {
+			return core.NewNotebook(path, config, core.NotebookPorts{
+				NoteIndex:         sqlite.NewNoteIndex(path, db, &util.NullLogger, config.Note.Extension),
+				NoteContentParser: parser,
+				FS:                fs,
+				TemplateLoaderFactory: func(lang string) (core.TemplateLoader, error) {
+					return &core.NullTemplateLoader, nil
+				},
+				Logger: &util.NullLogger,
+			}), nil
+		},
+	})
+
+	server := &Server{
+		notebooks: store,
+		documents: newDocumentStore(fs, &util.NullLogger),
+		logger:    &util.NullLogger,
+	}
+
+	path := filepath.Join(fixture.Path, "Item1.md")
+	content, err := os.ReadFile(path)
+	assert.Nil(t, err)
+	doc := &document{Path: path, Content: string(content)}
+
+	notebook, err := server.notebookOf(doc)
+	assert.Nil(t, err)
+
+	notes, err := notebook.FindMinimalNotes(core.NoteFindOpts{})
+	assert.Nil(t, err)
+	if len(notes) < 1 {
+		t.Fatalf("expected the notebook to be indexed, got %d notes", len(notes))
+	}
+
+	items, err := server.buildInvokedCompletionList(notebook, doc, protocol.Position{Line: 3, Character: 2})
+	assert.Nil(t, err)
+	if len(items) < 1 {
+		t.Fatal("expected link completion items after opening the notebook")
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/tliron/glsp"
@@ -32,6 +33,8 @@ type Server struct {
 	fs                     core.FileStorage
 	logger                 util.Logger
 	useAdditionalTextEdits *bool
+	// Notebooks whose index was refreshed by this server, keyed by path.
+	indexedNotebooks sync.Map
 }
 
 // ServerOpts holds the options to create a new Server.
@@ -357,7 +360,7 @@ func NewServer(opts ServerOpts) *Server {
 				return nil, fmt.Errorf("%s expects a notebook path as first argument, got: %v", params.Command, args[0])
 			}
 
-			return server.notebooks.Open(path)
+			return server.notebookAt(path)
 		}
 
 		switch params.Command {
@@ -532,7 +535,32 @@ func (s *Server) Run() error {
 }
 
 func (s *Server) notebookOf(doc *document) (*core.Notebook, error) {
-	return s.notebooks.Open(doc.Path)
+	return s.notebookAt(doc.Path)
+}
+
+// notebookAt returns the notebook containing the given path.
+//
+// The first time the server uses a notebook, its index is refreshed like the
+// CLI does before running a command. Without this, a notebook the server
+// opens on demand stays unindexed until the first save, so link completion
+// returns nothing.
+func (s *Server) notebookAt(path string) (*core.Notebook, error) {
+	notebook, err := s.notebooks.Open(path)
+	if err != nil {
+		return nil, err
+	}
+
+	if _, loaded := s.indexedNotebooks.LoadOrStore(notebook.Path, struct{}{}); !loaded {
+		// Automatic leaves the notebook alone when notebook.scan is disabled,
+		// unless it was never indexed or needs to be reindexed.
+		if _, err := notebook.Index(core.NoteIndexOpts{Automatic: true}); err != nil {
+			// Let a later call retry.
+			s.indexedNotebooks.Delete(notebook.Path)
+			s.logger.Err(err)
+		}
+	}
+
+	return notebook, nil
 }
 
 // noteForLink returns the Note object for the note targeted by the given link.

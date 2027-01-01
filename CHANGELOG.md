@@ -26,6 +26,8 @@ Format: `<description> (by @<contributor>, #<pr number>)`
   trailing `]` in the note title (by @sagarrsharmaa, #811)
 - Foreign keys are enabled on every database connection, so deleting a note no
   longer leaves orphan links behind (by @piovani, #816)
+- The index of notebooks opened by the LSP server is refreshed on first use,
+  so link completion works without saving a note first (by @DerekGang, #830)
 
 ## 0.15.7
 

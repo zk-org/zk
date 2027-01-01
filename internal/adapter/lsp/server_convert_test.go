@@ -8,6 +8,7 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 	"github.com/zk-org/zk/internal/adapter/fs"
 	"github.com/zk-org/zk/internal/adapter/markdown"
+	"github.com/zk-org/zk/internal/adapter/sqlite"
 	"github.com/zk-org/zk/internal/core"
 	"github.com/zk-org/zk/internal/util"
 )
@@ -136,9 +137,16 @@ func newConvertToFrontmatterServer(t *testing.T, content string) (*Server, *docu
 
 	parser := markdown.NewParser(markdown.ParserOpts{HashtagEnabled: true}, &util.NullLogger)
 
+	db, err := sqlite.OpenInMemory()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+
 	store := core.NewNotebookStore(core.NewDefaultConfig(), core.NotebookStorePorts{
 		NotebookFactory: func(path string, config core.Config) (*core.Notebook, error) {
 			return core.NewNotebook(path, config, core.NotebookPorts{
+				NoteIndex:         sqlite.NewNoteIndex(path, db, &util.NullLogger, config.Note.Extension),
 				NoteContentParser: parser,
 				TemplateLoaderFactory: func(lang string) (core.TemplateLoader, error) {
 					return &core.NullTemplateLoader, nil
