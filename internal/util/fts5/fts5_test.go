@@ -59,12 +59,19 @@ func TestConvertQuery(t *testing.T) {
 	test(`"foo*bar"`, `"foo*bar"`)
 
 	// Column filters
-	test(`col:foo bar`, `col:"foo" "bar"`)
-	test(`foo col:bar`, `"foo" col:"bar"`)
+	test(`title:foo bar`, `title:"foo" "bar"`)
+	test(`foo body:bar`, `"foo" body:"bar"`)
 	test(`foo "col:bar"`, `"foo" "col:bar"`)
 	test(`":foo"`, `":foo"`)
-	test(`-col:foo bar`, ` NOT col:"foo" "bar"`)
-	test(`col:(foo bar)`, `col:("foo" "bar")`)
+	test(`-title:foo bar`, ` NOT title:"foo" "bar"`)
+	test(`body:(foo bar)`, `body:("foo" "bar")`)
+
+	// A colon only starts a column filter for the indexed fields.
+	// Other colons are part of the term, e.g. times and URLs, instead of
+	// producing a filter on a column that does not exist.
+	test(`12:30`, `"12:30"`)
+	test(`http://example.com`, `"http://example.com"`)
+	test(`title:12:30`, `title:"12:30"`)
 
 	// First token
 	test(`^foo`, `^"foo"`)
@@ -72,7 +79,7 @@ func TestConvertQuery(t *testing.T) {
 	test(`foo ^bar`, `"foo" ^"bar"`)
 	test(`^"foo bar"`, `^"foo bar"`)
 	test(`"foo ^bar"`, `"foo ^bar"`)
-	test(`col:^foo`, `col:^"foo"`)
+	test(`title:^foo`, `title:^"foo"`)
 
 	// FTS5's + is ignored
 	test(`foo + bar`, `"foo"  "bar"`)

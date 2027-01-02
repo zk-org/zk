@@ -15,6 +15,8 @@ Format: `<description> (by @<contributor>, #<pr number>)`
 
 ### Fixed
 
+- Only treat `path`/`title`/`body` as FTS5 column filters in `--match`
+  queries (by @baimocn, #832)
 - `lsp.completion.use-additional-text-edits` set in the global config is no
   longer ignored when the notebook config doesn't set it (by @marktsuchida,
   #789)
