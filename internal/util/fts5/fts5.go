@@ -67,9 +67,12 @@ func ConvertQuery(query string) string {
 		case term == "" && (c == '^' || c == '*'):
 			out.WriteString(string(c))
 
-		// Passthrough for FTS5's column filters, e.g.
-		//   col:foo -> col:"foo"
-		case !inQuote && c == ':':
+		// Passthrough for FTS5's column filters on the indexed fields, e.g.
+		//   title:foo -> title:"foo"
+		// A colon after anything else is part of the term, so that queries
+		// such as "12:30" or a URL do not become a filter on a column
+		// which does not exist.
+		case !inQuote && c == ':' && isColumnFilter(term):
 			out.WriteString(term + string(c))
 			term = ""
 
@@ -101,4 +104,15 @@ func ConvertQuery(query string) string {
 
 	closeTerm()
 	return out.String()
+}
+
+// isColumnFilter returns whether the term names one of the columns of the
+// notes_fts table, and can therefore be used as an FTS5 column filter.
+func isColumnFilter(term string) bool {
+	switch strings.ToLower(term) {
+	case "path", "title", "body":
+		return true
+	default:
+		return false
+	}
 }
