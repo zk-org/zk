@@ -9,6 +9,7 @@ Format: `<description> (by @<contributor>, #<pr number>)`
 
 ### Added
 
+- Only treat `path`/`title`/`body` as FTS5 column filters in `--match` queries (#832)
 - Disable full notebook scans when running regular commands
   `notebook.scan = false` (by @paoValle, #788)
 - Support note aliases for lsp link completion (by @nachoxmacho, #762)
